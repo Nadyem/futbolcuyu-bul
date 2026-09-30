@@ -24,3 +24,494 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* FUTBOLCUYU BUL - PREMIUM ATMOSPHERE */
+
+/* --------------------------------------------------
+   TEMEL ZEMİN
+-------------------------------------------------- */
+
+html,
+body {
+  min-height: 100%;
+  background: #050811 !important;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  color: #f8fafc;
+}
+
+/* page.tsx içindeki düz arka planı görünür bırakmıyoruz */
+main {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: transparent !important;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------
+   YUMUŞAK HAREKETLİ IŞIKLAR
+-------------------------------------------------- */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 16% 18%,
+      rgba(16, 185, 129, 0.11) 0%,
+      rgba(16, 185, 129, 0.035) 18%,
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 83% 22%,
+      rgba(99, 102, 241, 0.10) 0%,
+      rgba(99, 102, 241, 0.035) 20%,
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 54% 90%,
+      rgba(37, 99, 235, 0.09) 0%,
+      rgba(37, 99, 235, 0.025) 19%,
+      transparent 42%
+    );
+
+  filter: blur(20px);
+  transform: translate3d(0, 0, 0) scale(1.08);
+  animation: fcbAmbientDrift 18s ease-in-out infinite alternate;
+}
+
+/* --------------------------------------------------
+   İNCE SİS / GRADIENT AKIŞI
+-------------------------------------------------- */
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      115deg,
+      rgba(5, 8, 17, 0) 0%,
+      rgba(52, 211, 153, 0.02) 26%,
+      rgba(5, 8, 17, 0) 43%,
+      rgba(129, 140, 248, 0.022) 68%,
+      rgba(5, 8, 17, 0) 86%
+    );
+
+  background-size: 230% 230%;
+  animation: fcbLightSweep 21s ease-in-out infinite alternate;
+}
+
+/* --------------------------------------------------
+   İÇERİK ARKADA KALMASIN
+-------------------------------------------------- */
+
+main > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* --------------------------------------------------
+   BAŞLIK
+-------------------------------------------------- */
+
+main h1 {
+  text-shadow:
+    0 0 18px rgba(52, 211, 153, 0.07),
+    0 0 40px rgba(99, 102, 241, 0.06);
+
+  animation: fcbTitleGlow 8s ease-in-out infinite alternate;
+}
+
+/* --------------------------------------------------
+   UÇAN TOP #1
+-------------------------------------------------- */
+
+main::before {
+  content: "⚽";
+  position: fixed;
+  left: -70px;
+  top: 18%;
+  z-index: 1;
+  pointer-events: none;
+
+  font-size: 25px;
+  line-height: 1;
+  opacity: 0.08;
+
+  filter:
+    blur(0.2px)
+    drop-shadow(0 0 10px rgba(255, 255, 255, 0.08));
+
+  animation: fcbBallOne 26s linear infinite;
+}
+
+/* --------------------------------------------------
+   UÇAN TOP #2
+-------------------------------------------------- */
+
+main::after {
+  content: "⚽";
+  position: fixed;
+  right: -65px;
+  top: 71%;
+  z-index: 1;
+  pointer-events: none;
+
+  font-size: 19px;
+  line-height: 1;
+  opacity: 0.055;
+
+  filter:
+    blur(0.2px)
+    drop-shadow(0 0 9px rgba(255, 255, 255, 0.06));
+
+  animation: fcbBallTwo 34s linear infinite 8s;
+}
+
+/* --------------------------------------------------
+   BUTONLAR
+-------------------------------------------------- */
+
+main button {
+  transition:
+    transform 160ms ease,
+    box-shadow 200ms ease,
+    filter 160ms ease,
+    border-color 180ms ease;
+}
+
+main button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.20),
+    0 0 20px rgba(59, 130, 246, 0.05);
+}
+
+main button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------
+   INPUT
+-------------------------------------------------- */
+
+main input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background 180ms ease;
+}
+
+main input:focus {
+  outline: none !important;
+
+  border-color: rgba(52, 211, 153, 0.65) !important;
+
+  box-shadow:
+    0 0 0 3px rgba(52, 211, 153, 0.05),
+    0 0 24px rgba(52, 211, 153, 0.055) !important;
+
+  background: #0b1220 !important;
+}
+
+main input::placeholder {
+  color: #64748b;
+}
+
+/* --------------------------------------------------
+   HAFİF GLASS HİSSİ
+-------------------------------------------------- */
+
+main button,
+main input {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* --------------------------------------------------
+   ANİMASYONLAR
+-------------------------------------------------- */
+
+@keyframes fcbAmbientDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1.08);
+  }
+
+  50% {
+    transform: translate3d(2%, 1.5%, 0) scale(1.11);
+  }
+
+  100% {
+    transform: translate3d(-1%, 2%, 0) scale(1.09);
+  }
+}
+
+@keyframes fcbLightSweep {
+  0% {
+    background-position: 0% 50%;
+    opacity: 0.55;
+  }
+
+  50% {
+    background-position: 100% 40%;
+    opacity: 0.9;
+  }
+
+  100% {
+    background-position: 25% 70%;
+    opacity: 0.65;
+  }
+}
+
+@keyframes fcbTitleGlow {
+  0% {
+    filter: brightness(1);
+  }
+
+  100% {
+    filter: brightness(1.035);
+  }
+}
+
+@keyframes fcbBallOne {
+  0% {
+    transform:
+      translate3d(0, 0, 0)
+      rotate(0deg);
+  }
+
+  18% {
+    transform:
+      translate3d(22vw, -5vh, 0)
+      rotate(110deg);
+  }
+
+  42% {
+    transform:
+      translate3d(48vw, 4vh, 0)
+      rotate(235deg);
+  }
+
+  68% {
+    transform:
+      translate3d(78vw, -4vh, 0)
+      rotate(390deg);
+  }
+
+  100% {
+    transform:
+      translate3d(118vw, 7vh, 0)
+      rotate(610deg);
+  }
+}
+
+@keyframes fcbBallTwo {
+  0% {
+    transform:
+      translate3d(0, 0, 0)
+      rotate(0deg);
+  }
+
+  25% {
+    transform:
+      translate3d(-20vw, 5vh, 0)
+      rotate(-125deg);
+  }
+
+  52% {
+    transform:
+      translate3d(-50vw, -4vh, 0)
+      rotate(-280deg);
+  }
+
+  78% {
+    transform:
+      translate3d(-82vw, 5vh, 0)
+      rotate(-440deg);
+  }
+
+  100% {
+    transform:
+      translate3d(-120vw, -4vh, 0)
+      rotate(-650deg);
+  }
+}
+
+/* --------------------------------------------------
+   MOBİL
+-------------------------------------------------- */
+
+@media (max-width: 700px) {
+  main::before {
+    font-size: 19px;
+  }
+
+  main::after {
+    font-size: 16px;
+  }
+
+  body::before {
+    inset: -28%;
+    filter: blur(26px);
+  }
+}
+
+/* --------------------------------------------------
+   HAREKETİ AZALTMA
+-------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  main::before,
+  main::after,
+  main h1 {
+    animation: none !important;
+  }
+}
+
+
+/* FUTBOLCUYU BUL - LIVE ATMOSPHERE V3 */
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -30%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(16,185,129,.20), transparent 27%),
+    radial-gradient(circle at 84% 18%, rgba(59,130,246,.18), transparent 28%),
+    radial-gradient(circle at 76% 82%, rgba(139,92,246,.18), transparent 30%),
+    radial-gradient(circle at 25% 80%, rgba(20,184,166,.13), transparent 25%);
+  filter: blur(38px);
+  animation: fcbGradient 30s ease-in-out infinite alternate;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      120deg,
+      transparent 20%,
+      rgba(16,185,129,.035) 38%,
+      rgba(59,130,246,.05) 53%,
+      rgba(139,92,246,.04) 68%,
+      transparent 82%
+    );
+  background-size: 220% 220%;
+  animation: fcbSweep 38s ease-in-out infinite;
+}
+
+main {
+  position: relative !important;
+  z-index: 2 !important;
+  background: transparent !important;
+}
+
+.fcb-orbit-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fcb-orbit-ball {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-size: var(--s);
+  line-height: 1;
+  opacity: .16;
+  user-select: none;
+  will-change: transform;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,.08));
+  animation: fcbBall var(--d) ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes fcbBall {
+  0% {
+    transform: translate3d(0,0,0) rotate(0deg);
+  }
+
+  50% {
+    transform: translate3d(var(--dx), calc(var(--dy) * -.35), 0)
+      rotate(calc(var(--rot) * .5));
+  }
+
+  100% {
+    transform: translate3d(calc(var(--dx) * -.65), var(--dy), 0)
+      rotate(var(--rot));
+  }
+}
+
+@keyframes fcbGradient {
+  0% {
+    transform: scale(1.03) translate3d(-1%,-1%,0);
+    filter: blur(36px);
+  }
+
+  50% {
+    transform: scale(1.08) translate3d(1.5%,1%,0);
+    filter: blur(46px);
+  }
+
+  100% {
+    transform: scale(1.04) translate3d(-.5%,1.5%,0);
+    filter: blur(40px);
+  }
+}
+
+@keyframes fcbSweep {
+  0% {
+    background-position: 10% 50%;
+    opacity: .4;
+  }
+
+  50% {
+    background-position: 90% 50%;
+    opacity: .8;
+  }
+
+  100% {
+    background-position: 10% 50%;
+    opacity: .4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .fcb-orbit-ball {
+    animation: none !important;
+  }
+}

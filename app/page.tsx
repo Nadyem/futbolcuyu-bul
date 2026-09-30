@@ -1,19 +1,27 @@
 "use client";
 
-import { players } from "@/data/players";
+import FloatingBalls from "@/components/FloatingBalls";
+
+import { players } from "@/data/players-with-years";
 import { useEffect, useState } from "react";
 
 type GameMode = "easy" | "hard";
 
 type Club = {
+  id?: number;
   name: string;
-  logo: string;
+  logo: string | null;
+  years?: string | null;
+  startYear?: number | null;
+  endYear?: number | null;
+  category?: string;
 };
 
 type Player = {
   name: string;
   photo: string;
   clubs: readonly Club[];
+  career?: readonly Club[];
 };
 
 type Profile = {
@@ -21,7 +29,16 @@ type Profile = {
   points: number;
 };
 
+function getCareerClubs(player: Player): readonly Club[] {
+  if (player.career && player.career.length > 0) {
+    return player.career;
+  }
+return player.clubs;
+}
+
 function normalizeText(text: string) {
+  text = String(text ?? "");
+
   return text
     .toLocaleLowerCase("tr-TR")
     .replace(/ı/g, "i")
@@ -33,6 +50,76 @@ function normalizeText(text: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
+}
+
+function searchNormalize(text: string) {
+  return text
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9\\s]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+function suggestionScore(name: string, query: string) {
+  const q = searchNormalize(query);
+
+  if (!q) return Infinity;
+
+  const full = searchNormalize(name);
+
+  if (full === q) return 0;
+  if (full.startsWith(q)) return 1;
+  if (full.includes(q)) return 2;
+
+  const words = full.split(" ");
+
+  let bestDistance = Infinity;
+
+  for (const word of words) {
+    bestDistance = Math.min(
+      bestDistance,
+      levenshtein(q, word)
+    );
+  }
+
+  // "westly" -> "wesley" gibi küçük yazım hatalarını yakala
+  const allowedDistance =
+    q.length <= 4 ? 1 :
+    q.length <= 7 ? 2 :
+    3;
+
+  if (bestDistance <= allowedDistance) {
+    return 10 + bestDistance;
+  }
+
+  return Infinity;
+}
+
+function getPlayerSuggestions(query: string) {
+  if (query.trim().length < 2) {
+    return [];
+  }
+
+  return players
+    .map((player: any, index: number) => ({
+      player,
+      index,
+      score: suggestionScore(player.name, query),
+    }))
+    .filter((item) => Number.isFinite(item.score))
+    .sort((a, b) => {
+      if (a.score !== b.score) {
+        return a.score - b.score;
+      }
+
+      return a.player.name.localeCompare(
+        b.player.name,
+        "tr"
+      );
+    })
+    .slice(0, 3);
 }
 
 function levenshtein(a: string, b: string) {
@@ -120,7 +207,11 @@ function checkGuess(guess: string, answer: string): GuessResult {
 }
 
 export default function Home() {
-  const [profile, setProfile] = useState<Profile | null>(null);
+
+  // Kariyer satırındaki kart sayısı.
+  // Hook kullanmıyoruz; böylece hydration/hook sırası problemi olmaz.
+  const careerColumns = 4;
+const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -155,7 +246,7 @@ export default function Home() {
 
     if (selectedMode === "easy") {
       setLives(5);
-      setRevealed(randomPlayer.clubs.length);
+      setRevealed(getCareerClubs(randomPlayer).length);
     } else {
       setLives(3);
       setRevealed(1);
@@ -182,10 +273,18 @@ export default function Home() {
       console.error("Puan kaydedilemedi.");
     }
   }
-  function makeGuess() {
+  function skipGame() {
     if (!player || gameOver) return;
 
-    const result = checkGuess(guess, player.name);
+    setRevealed(getCareerClubs(player).length);
+    setMessage(`🔴 Atladın! Cevap: ${player.name}`);
+    setGameOver(true);
+  }
+
+function makeGuess(value?: string) {
+    if (!player || gameOver) return;
+
+    const result = checkGuess(value ?? guess, player.name);
 
     if (result === "exact") {
   setScore((prev) => prev + 2);
@@ -214,7 +313,7 @@ export default function Home() {
       return;
     }
 
-    if (mode === "hard" && revealed < player.clubs.length) {
+    if (mode === "hard" && revealed < getCareerClubs(player).length) {
       setRevealed((prev) => prev + 1);
     }
 
@@ -238,6 +337,7 @@ export default function Home() {
           position: "relative",
         }}
       >
+      <FloatingBalls />
         {profile && (
           <div
             style={{
@@ -317,6 +417,7 @@ export default function Home() {
               5 can
             </div>
           </button>
+
 
           <button
             onClick={() => startGame("hard")}
@@ -411,37 +512,180 @@ export default function Home() {
             marginBottom: "30px",
           }}
         >
-          {player.clubs.slice(0, revealed).map((club, index) => (
-            <div
-              key={index}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "15px",
-                padding: "15px 18px",
-                borderRadius: "14px",
-                background: "#121826",
-                border: "1px solid #263041",
-              }}
-            >
-              <img
-                src={club.logo}
-                alt=""
-                width={42}
-                height={42}
-                style={{ objectFit: "contain" }}
-              />
+          {(() => {
+            const career = getCareerClubs(player).slice(0, revealed);
+            const rows = [];
 
-              <span
+            for (let i = 0; i < career.length; i += careerColumns) {
+              rows.push(career.slice(i, i + careerColumns));
+            }
+
+            return (
+              <div
                 style={{
-                  fontSize: "18px",
-                  fontWeight: 600,
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
                 }}
               >
-                {club.name}
-              </span>
-            </div>
-          ))}
+                {rows.map((row, rowIndex) => (
+                  <div key={rowIndex} style={{ width: "100%" }}>
+                    <div
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        flexDirection:
+                          rowIndex % 2 === 0 ? "row" : "row-reverse",
+                        gap: "8px",
+                      }}
+                    >
+                      {row.map((club, index) => (
+                        <div
+                          key={`${club.id ?? club.name}-${rowIndex}-${index}`}
+                          style={{
+                            position: "relative",
+                            flex: 1,
+                            minWidth: 0,
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: "100%",
+                              minHeight: "72px",
+                              padding: "12px 14px",
+                              borderRadius: "14px",
+                              background:
+                                "linear-gradient(135deg, #121826, #172033)",
+                              border: "1px solid #263041",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "10px",
+                              boxSizing: "border-box",
+                            }}
+                          >
+                            {club.logo ? (
+                              <img
+                                src={club.logo}
+                                alt=""
+                                width={38}
+                                height={38}
+                                style={{
+                                  objectFit: "contain",
+                                  flexShrink: 0,
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  width: "38px",
+                                  height: "38px",
+                                  borderRadius: "50%",
+                                  background: "#0b1020",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  fontSize: "18px",
+                                  flexShrink: 0,
+                                }}
+                              >
+                                ⚽
+                              </div>
+                            )}
+
+                            <div
+                              style={{
+                                minWidth: 0,
+                                display: "flex",
+                                flexDirection: "column",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: "14px",
+                                  fontWeight: 700,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {club.name}
+                              </span>
+
+                              {club.years && (
+                                <span
+                                  style={{
+                                    marginTop: "3px",
+                                    fontSize: "12px",
+                                    color: "#8b98ad",
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  {club.years}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {index < row.length - 1 && (
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                [rowIndex % 2 === 0 ? "right" : "left"]: "-8px",
+                                zIndex: 2,
+                                width: "16px",
+                                height: "24px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: rowIndex % 2 === 0 ? "flex-end" : "flex-start",
+                                color: "#4ade80",
+                                fontSize: "20px",
+                                fontWeight: 900,
+                              }}
+                            >
+                              {rowIndex % 2 === 0 ? "→" : "←"}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {rowIndex < rows.length - 1 && (
+                      <div
+                        style={{
+                          position: "relative",
+                          width: "100%",
+                          height: "24px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: "0",
+                            left:
+                              rowIndex % 2 === 0
+                                ? `${((careerColumns - 0.5) / careerColumns) * 100}%`
+                                : `${(0.5 / careerColumns) * 100}%`,
+                            transform: "translateX(-50%)",
+                            color: "#4ade80",
+                            fontSize: "22px",
+                            fontWeight: 900,
+                            lineHeight: "24px",
+                          }}
+                        >
+                          ↓
+                        </span>
+                      </div>
+                    )}
+                    
+                  
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <div
@@ -473,23 +717,114 @@ export default function Home() {
             }}
           />
 
+          {!gameOver &&
+            guess.trim().length >= 2 &&
+            getPlayerSuggestions(guess).length > 0 && (
+              <div
+                style={{
+                  marginTop: "-4px",
+                  marginBottom: "12px",
+                  borderRadius: "12px",
+                  overflow: "hidden",
+                  border: "1px solid #263041",
+                  background: "#0b0f19",
+                }}
+              >
+                {getPlayerSuggestions(guess).map(
+                  ({ player: suggestion, index }) => (
+                    <button
+                      key={`${suggestion.name}-${index}`}
+                      type="button"
+                      onClick={() => {
+                        setGuess(suggestion.name);
+                        makeGuess(suggestion.name);
+                      }}
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "13px 15px",
+                        border: "none",
+                        borderBottom:
+                          index < getPlayerSuggestions(guess).length - 1
+                            ? "1px solid #1b2433"
+                            : "none",
+                        background: "transparent",
+                        color: "white",
+                        fontSize: "15px",
+                        fontWeight: 600,
+                        textAlign: "left",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span>{suggestion.name}</span>
+
+                      <span
+                        style={{
+                          color: "#6b7280",
+                          fontSize: "13px",
+                        }}
+                      >
+                        Seç
+                      </span>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+
+
           <button
-            onClick={makeGuess}
-            disabled={gameOver}
+            onClick={() => {
+              if (gameOver && mode) {
+                startGame(mode);
+              } else {
+                makeGuess();
+              }
+            }}
+            disabled={false}
             style={{
               width: "100%",
               padding: "15px",
               borderRadius: "10px",
               border: "none",
-              background: gameOver ? "#374151" : "#2563eb",
+              background: gameOver ? "#16a34a" : "#2563eb",
               color: "white",
               fontWeight: 700,
               fontSize: "16px",
-              cursor: gameOver ? "default" : "pointer",
+              cursor: "pointer",
             }}
           >
-            TAHMİN ET
+            {gameOver ? "DEVAM ET" : "TAHMİN ET"}
           </button>
+
+          {!gameOver && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                marginTop: "8px",
+              }}
+            >
+              <button
+                type="button"
+                onClick={skipGame}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #7f1d1d",
+                  background: "#3f1518",
+                  color: "#fca5a5",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ATLA
+              </button>
+            </div>
+          )}
 
           {message && (
             <div
@@ -529,25 +864,6 @@ export default function Home() {
             </div>
           )}
         </div>
-
-        {gameOver && (
-          <button
-            onClick={() => startGame(mode)}
-            style={{
-              width: "100%",
-              marginTop: "15px",
-              padding: "15px",
-              borderRadius: "10px",
-              border: "1px solid #374151",
-              background: "#121826",
-              color: "white",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            DEVAM ET
-          </button>
-        )}
       </div>
     </main>
   );
